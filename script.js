@@ -33,8 +33,9 @@
      *
      * @param {object} node ProseMirror node
      * @param {boolean} inline
+     * @param {Function} getPos ProseMirror position getter
      */
-    function createCouleurView(node, inline) {
+    function createCouleurView(node, inline, getPos) {
         var dom = document.createElement(inline ? 'span' : 'div');
         dom.className = 'plugin_couleur';
 
@@ -73,7 +74,10 @@
         return {
             dom: dom,
             contentDOM: contentDOM,
-            update: function (other) {
+            stopEvent: function (event) {
+                return true;
+            },
+            update: function (other, decorations, innerDecorations) {
                 var attrs = other.attrs || {};
                 if (other.type !== node.type) return false;
                 if (attrs['data-pluginname'] !== PLUGIN_NAME) return false;
@@ -89,8 +93,9 @@
      *
      * @param {object} node ProseMirror node
      * @param {boolean} inline
+     * @param {Function} getPos ProseMirror position getter
      */
-    function createDefaultView(node, inline) {
+    function createDefaultView(node, inline, getPos) {
         var attrs = node.attrs || {};
         // prosemirror uses <pre class="dwplugin"> for blocks and a <code>
         // element for inline plugin markup.
@@ -108,7 +113,10 @@
         return {
             dom: dom,
             contentDOM: contentDOM,
-            update: function (other) {
+            stopEvent: function (event) {
+                return false;
+            },
+            update: function (other, decorations, innerDecorations) {
                 var otherAttrs = other.attrs || {};
                 if (other.type !== node.type) return false;
                 return otherAttrs['data-pluginname'] === attrs['data-pluginname'];
@@ -123,16 +131,16 @@
         var api = window.Prosemirror;
         if (!api || !api.pluginNodeViews) return;
 
-        api.pluginNodeViews.dwplugin_block = function (node) {
+        api.pluginNodeViews.dwplugin_block = function (node, view, getPos) {
             if ((node.attrs || {})['data-pluginname'] === PLUGIN_NAME) {
-                return createCouleurView(node, false);
+                return createCouleurView(node, false, getPos);
             }
-            return createDefaultView(node, false);
+            return createDefaultView(node, false, getPos);
         };
 
-        api.pluginNodeViews.dwplugin_inline = function (node) {
+        api.pluginNodeViews.dwplugin_inline = function (node, view, getPos) {
             if ((node.attrs || {})['data-pluginname'] === PLUGIN_NAME) {
-                return createCouleurView(node, true);
+                return createCouleurView(node, true, getPos);
             }
             // Leave other plugins to prosemirror's built-in PluginInlineView.
             return null;
