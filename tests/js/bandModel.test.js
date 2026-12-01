@@ -14,7 +14,7 @@ await import('../../bandModel.js');
 const { computeBars, formatNumber, parseBand, PLUGIN_NAME } = globalThis;
 
 test('plugin name matches prosemirror data-pluginname', () => {
-    assert.equal(PLUGIN_NAME, 'plugin_couleur');
+    assert.equal(PLUGIN_NAME, 'couleur');
 });
 
 test('parses a band without percussion', () => {

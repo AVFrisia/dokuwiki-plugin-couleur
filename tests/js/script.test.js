@@ -110,7 +110,7 @@ test('renders a couleur block as SVG and keeps the raw markup as content', () =>
     const api = init();
     const node = {
         type: 'dwplugin_block',
-        attrs: { class: 'dwplugin', 'data-pluginname': 'plugin_couleur' },
+        attrs: { class: 'dwplugin', 'data-pluginname': 'couleur' },
         textContent: '<band:silver white #6B841A black white>',
     };
 
@@ -139,7 +139,7 @@ test('leaves other plugins untouched', () => {
 test('shows a hint for invalid bands instead of throwing', () => {
     const { init } = runBundle();
     const api = init();
-    const node = { type: 'dwplugin_block', attrs: { 'data-pluginname': 'plugin_couleur' }, textContent: '<band>' };
+    const node = { type: 'dwplugin_block', attrs: { 'data-pluginname': 'couleur' }, textContent: '<band>' };
 
     const view = api.pluginNodeViews.dwplugin_block(node);
     assert.equal(view.dom.children[0].children[0].tag, 'em');

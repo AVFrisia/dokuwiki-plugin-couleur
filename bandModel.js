@@ -13,7 +13,7 @@
     'use strict';
 
     /** Matches prosemirror's `data-pluginname` for this plugin. */
-    const PLUGIN_NAME = 'plugin_couleur';
+    const PLUGIN_NAME = 'couleur';
 
     const WIDTH = 300;
     const HEIGHT = 200;
