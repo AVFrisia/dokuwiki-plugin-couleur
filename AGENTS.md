@@ -46,6 +46,9 @@ from `lang/`.
   anything (e.g. a git clone). Use `/* DOKUWIKI:include */` instead.
 - `window.Prosemirror` only exists after the prosemirror plugin initialises; it
   signals that with the `PROSEMIRROR_API_INITIALIZED` event.
+- Der contentDOM des couleur-NodeViews ist ein sichtbarer, editierbarer
+  `<span class="plugin_couleur__source">` mit dem Rohtext; die SVG-Vorschau
+  aktualisiert sich live. Nicht auf eine versteckte source-DOM-Struktur „reparieren“.
 - `tests/js/script.test.js` guards these constraints (include expansion, no
   DOM access on load, NodeView registration, other plugins untouched).
 
