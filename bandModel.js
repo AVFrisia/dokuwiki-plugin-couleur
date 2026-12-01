@@ -19,6 +19,7 @@
     const HEIGHT = 200;
     const MIN_COLORS = 2;
     const MAX_COLORS = 20;
+    const MAX_TOKEN_LENGTH = 32;
 
     /**
      * Same matcher as `connectTo()` in syntax.php.
@@ -47,7 +48,12 @@
 
         if (args.length < MIN_COLORS || args.length > MAX_COLORS) return null;
 
-        return { perkussion, colors: args };
+        const tokens = perkussion === null ? args : args.concat([perkussion]);
+        for (const token of tokens) {
+            if (token.length > MAX_TOKEN_LENGTH) return null;
+        }
+
+        return { perkussion: perkussion, colors: args };
     }
 
     /**
