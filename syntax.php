@@ -11,7 +11,7 @@ use dokuwiki\Extension\SyntaxPlugin;
  * markup `<band:PERCUSSION COLOR1 COLOR2 ... COLORN>`.
  *
  * @license GPL 2 http://www.gnu.org/licenses/gpl-2.0.html
- * @author Johannes Arnold <johannes@rnold.online>
+ * @author Johannes Arnold <johannes@arnold.onl>
  */
 class syntax_plugin_couleur extends SyntaxPlugin
 {
