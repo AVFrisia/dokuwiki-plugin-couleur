@@ -33,9 +33,10 @@
      *
      * @param {object} node ProseMirror node
      * @param {boolean} inline
+     * @param {Object} view ProseMirror EditorView
      * @param {Function} getPos ProseMirror position getter
      */
-    function createCouleurView(node, inline, getPos) {
+    function createCouleurView(node, inline, view, getPos) {
         var dom = document.createElement(inline ? 'span' : 'div');
         dom.className = 'plugin_couleur';
 
@@ -49,11 +50,14 @@
 
         // ProseMirror requires a contentDOM for nodes with content. The raw
         // markup lives here and is editable by the user.
-        var contentDOM = syntax;
+        var contentDOM = document.createElement('span');
+        contentDOM.className = 'plugin_couleur__source';
+        dom.appendChild(contentDOM);
 
         function render(text) {
             while (preview.firstChild) preview.removeChild(preview.firstChild);
             syntax.textContent = text;
+            contentDOM.textContent = text;
 
             var band = model.parseBand(text);
             if (!band) {
@@ -75,6 +79,15 @@
             stopEvent: function (event) {
                 return false;
             },
+            ignoreMutation: function (mutation) {
+                return !contentDOM.contains(mutation.target);
+            },
+            selectNode: function () {
+                dom.classList.add('ProseMirror-selectednode');
+            },
+            deselectNode: function () {
+                dom.classList.remove('ProseMirror-selectednode');
+            },
             update: function (other, decorations, innerDecorations) {
                 var attrs = other.attrs || {};
                 if (other.type !== node.type) return false;
@@ -91,9 +104,10 @@
      *
      * @param {object} node ProseMirror node
      * @param {boolean} inline
+     * @param {Object} view ProseMirror EditorView
      * @param {Function} getPos ProseMirror position getter
      */
-    function createDefaultView(node, inline, getPos) {
+    function createDefaultView(node, inline, view, getPos) {
         var attrs = node.attrs || {};
         // prosemirror uses <pre class="dwplugin"> for blocks and a <code>
         // element for inline plugin markup.
@@ -114,6 +128,9 @@
             stopEvent: function (event) {
                 return false;
             },
+            ignoreMutation: function (mutation) {
+                return !contentDOM.contains(mutation.target);
+            },
             update: function (other, decorations, innerDecorations) {
                 var otherAttrs = other.attrs || {};
                 if (other.type !== node.type) return false;
@@ -131,14 +148,14 @@
 
         api.pluginNodeViews.dwplugin_block = function (node, view, getPos) {
             if ((node.attrs || {})['data-pluginname'] === PLUGIN_NAME) {
-                return createCouleurView(node, false, getPos);
+                return createCouleurView(node, false, view, getPos);
             }
-            return createDefaultView(node, false, getPos);
+            return createDefaultView(node, false, view, getPos);
         };
 
         api.pluginNodeViews.dwplugin_inline = function (node, view, getPos) {
             if ((node.attrs || {})['data-pluginname'] === PLUGIN_NAME) {
-                return createCouleurView(node, true, getPos);
+                return createCouleurView(node, true, view, getPos);
             }
             // Leave other plugins to prosemirror's built-in PluginInlineView.
             return null;
