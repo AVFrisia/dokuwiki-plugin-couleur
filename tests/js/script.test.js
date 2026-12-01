@@ -126,8 +126,9 @@ test('renders a couleur block as SVG and keeps the raw markup as content', () =>
     assert.equal(svg.tag, 'svg');
     assert.equal(svg.children.filter((child) => child.tag === 'rect').length, 4);
     assert.equal(svg.children.filter((child) => child.tag === 'line').length, 2);
-    assert.equal(view.dom.children[1].textContent, node.textContent);
     assert.ok(view.contentDOM, 'ProseMirror needs a contentDOM');
+    // The contentDOM is the syntax element (no separate source span).
+    assert.equal(view.contentDOM, view.dom.children[1]);
 });
 
 test('leaves other plugins untouched', () => {

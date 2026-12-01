@@ -29,17 +29,9 @@
     font-size: 0.85em;
     color: #666;
     word-break: break-all;
+    cursor: text;
 }
 
 .plugin_couleur__invalid {
     color: #b00;
-}
-
-/* The raw markup is shown as an editable source line. */
-.plugin_couleur__source {
-    display: block;
-    margin-top: 0.25em;
-    font-size: 0.85em;
-    color: #666;
-    word-break: break-all;
 }
