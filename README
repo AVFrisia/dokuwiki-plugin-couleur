@@ -38,6 +38,9 @@ installiert, wird `<band:...>` beim Bearbeiten bereits als fertiges Band
 angezeigt — statt als Platzhalter mit dem Rohtext. Darunter steht weiterhin
 der tatsächliche Befehl.
 
+Der Befehl ist direkt im Editor editierbar: Klicken Sie auf den Text und
+ändern Sie ihn; die Band-Vorschau aktualisiert sich sofort.
+
 Die Vorschau ändert ausschließlich die Anzeige: gespeichert wird unverändert
 der `<band:...>`-Befehl, es kann also nichts beschädigt werden. Ohne das
 prosemirror-Plugin hat die Vorschau keine Auswirkung.
