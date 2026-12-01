@@ -48,10 +48,8 @@
         dom.appendChild(syntax);
 
         // ProseMirror requires a contentDOM for nodes with content. The raw
-        // markup lives here; it is hidden via style.css.
-        var contentDOM = document.createElement('span');
-        contentDOM.className = 'plugin_couleur__source';
-        dom.appendChild(contentDOM);
+        // markup lives here and is editable by the user.
+        var contentDOM = syntax;
 
         function render(text) {
             while (preview.firstChild) preview.removeChild(preview.firstChild);
@@ -75,7 +73,7 @@
             dom: dom,
             contentDOM: contentDOM,
             stopEvent: function (event) {
-                return true;
+                return false;
             },
             update: function (other, decorations, innerDecorations) {
                 var attrs = other.attrs || {};

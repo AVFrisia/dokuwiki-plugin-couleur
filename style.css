@@ -35,7 +35,4 @@
     color: #b00;
 }
 
-/* The raw markup must stay in the DOM (ProseMirror contentDOM) but not show. */
-.plugin_couleur__source {
-    display: none;
-}
+/* The raw markup is shown as an editable source line. */
