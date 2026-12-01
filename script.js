@@ -50,14 +50,10 @@
 
         // ProseMirror requires a contentDOM for nodes with content. The raw
         // markup lives here and is editable by the user.
-        var contentDOM = document.createElement('span');
-        contentDOM.className = 'plugin_couleur__source';
-        dom.appendChild(contentDOM);
+        var contentDOM = syntax;
 
         function render(text) {
             while (preview.firstChild) preview.removeChild(preview.firstChild);
-            syntax.textContent = text;
-            contentDOM.textContent = text;
 
             var band = model.parseBand(text);
             if (!band) {
