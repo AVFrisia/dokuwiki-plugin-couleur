@@ -55,6 +55,13 @@ function fakeDocument() {
         removeChild(child) {
             this.children.splice(this.children.indexOf(child), 1);
         },
+        contains(node) {
+            return this.children.includes(node) || node === this;
+        },
+        classList: {
+            add: (cls) => (this.className += ' ' + cls),
+            remove: (cls) => (this.className = this.className.replace(' ' + cls, ' ').replace(/  /g, ' ').trim()),
+        },
     });
     return {
         createElement: element,
@@ -143,4 +150,18 @@ test('shows a hint for invalid bands instead of throwing', () => {
 
     const view = api.pluginNodeViews.dwplugin_block(node);
     assert.equal(view.dom.children[0].children[0].tag, 'em');
+});
+
+test('ignoreMutation ignores mutations outside contentDOM', () => {
+    const { init } = runBundle();
+    const api = init();
+    const node = { type: 'dwplugin_block', attrs: { 'data-pluginname': 'couleur' }, textContent: '<band red blue>' };
+
+    const view = api.pluginNodeViews.dwplugin_block(node);
+    const contentDOM = view.contentDOM;
+
+    // Mutation target is the contentDOM itself should return false
+    assert.equal(view.ignoreMutation({ target: contentDOM }), false);
+    // Mutation outside contentDOM should return true
+    assert.equal(view.ignoreMutation({ target: view.dom }), true);
 });
