@@ -61,14 +61,9 @@ test('rejects payloads that break the tag structure', () => {
     }
 });
 
-test('rejects payloads that break the tag structure', () => {
-    for (const input of [
-        "<band:silver'/><script>alert(1)</script> red blue>",
-        '<band red>blue>',
-        '<band</band>',
-    ]) {
-        assert.equal(parseBand(input), null, `should reject: ${input}`);
-    }
+test('rejects tokens that are too long', () => {
+    assert.equal(parseBand('<band ' + 'a'.repeat(33) + ' red>'), null);
+    assert.equal(parseBand('<band:red ' + 'a'.repeat(33) + ' blue>'), null);
 });
 
 test('even bars for two and three colors', () => {
