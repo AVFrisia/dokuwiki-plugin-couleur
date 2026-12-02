@@ -71,10 +71,11 @@ test('even bars for two and three colors', () => {
         { y: 0, height: 100, color: 'a' },
         { y: 100, height: 100, color: 'b' },
     ]);
+    // The last bar absorbs the 0.01 of accumulated rounding.
     assert.deepEqual(computeBars(['a', 'b', 'c']), [
         { y: 0, height: 66.67, color: 'a' },
         { y: 66.67, height: 66.67, color: 'b' },
-        { y: 133.34, height: 66.67, color: 'c' },
+        { y: 133.34, height: 66.66, color: 'c' },
     ]);
 });
 
@@ -88,27 +89,26 @@ test('centered bars for more than three colors', () => {
     ]);
 });
 
-test('bars fill the full height within rounding tolerance', () => {
-    // syntax.php rounds each bar height to two decimals, so the sum can be off
-    // by a fraction of a pixel for some color counts (e.g. 3 x 66.67 = 200.01).
-    // The preview must reproduce exactly the same values.
+test('bars fill the viewBox exactly for every color count', () => {
+    // The last bar absorbs the accumulated rounding, so the band has no gap
+    // and no overflow at the bottom edge for any color count.
     for (let count = 2; count <= 20; count++) {
         const bars = computeBars(Array.from({ length: count }, (_, i) => `c${i}`));
         const last = bars[bars.length - 1];
-        const bottom = Math.round((last.y + last.height) * 100) / 100;
-        assert.ok(Math.abs(bottom - 200) <= 0.1, `${count} colors: bottom edge at ${bottom}`);
+        assert.equal(formatNumber(last.y + last.height), '200', `${count} colors`);
     }
 });
 
 test('bar geometry matches syntax.php', () => {
-    // Values captured from the PHP implementation.
+    // Values captured from the PHP implementation; additionally verified
+    // against live PHP output in tests/js/parity.test.js.
     assert.deepEqual(
         computeBars(['red', 'white', 'blue']).map((b) => [b.y, b.height]),
-        [[0, 66.67], [66.67, 66.67], [133.34, 66.67]],
+        [[0, 66.67], [66.67, 66.67], [133.34, 66.66]],
     );
     assert.deepEqual(
         computeBars(['white', '#6B841A', 'black', 'white']).map((b) => [b.y, b.height]),
-        [[0, 33.34], [33.34, 66.67], [100.01, 66.67], [166.68, 33.34]],
+        [[0, 33.34], [33.34, 66.67], [100.01, 66.67], [166.68, 33.32]],
     );
 });
 

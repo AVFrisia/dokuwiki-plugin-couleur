@@ -184,8 +184,10 @@ final class CouleurSyntaxTest extends TestCase
     {
         $svg = $this->render('<band red white blue>');
         $this->assertSame(3, substr_count($svg, '<rect'));
-        // 200 / 3 = 66.67
-        $this->assertSame(3, substr_count($svg, "height='66.67'"));
+        // 200 / 3 = 66.67 per bar; the last bar absorbs the 0.01 of
+        // accumulated rounding so the band covers the viewBox exactly.
+        $this->assertSame(2, substr_count($svg, "height='66.67'"));
+        $this->assertSame(1, substr_count($svg, "height='66.66'"));
     }
 
     public function testRenderCentersBarsForMoreThanThreeColors(): void
@@ -193,8 +195,34 @@ final class CouleurSyntaxTest extends TestCase
         $svg = $this->render('<band:silver white #6B841A black white green>');
         $this->assertSame(5, substr_count($svg, '<rect'));
         // 200 / 4 = 50 for the inner bars; the halved outer bars are 25 each.
+        // This count divides evenly, so no rounding is absorbed here.
         $this->assertSame(2, substr_count($svg, "height='25'"));
         $this->assertSame(3, substr_count($svg, "height='50'"));
+    }
+
+    public function testRenderCoversViewboxExactlyForEveryColorCount(): void
+    {
+        for ($count = 2; $count <= 20; $count++) {
+            $colors = [];
+            for ($i = 0; $i < $count; $i++) {
+                $colors[] = "c{$i}";
+            }
+            $svg = $this->render('<band ' . implode(' ', $colors) . '>');
+
+            preg_match_all("/y='([^']*)' width='\d+' height='([^']*)'/", $svg, $m, PREG_SET_ORDER);
+            $this->assertCount($count, $m, "expected {$count} rects, got " . count($m));
+
+            $bottom = 0.0;
+            foreach ($m as $rect) {
+                $bottom = max($bottom, (float)$rect[1] + (float)$rect[2]);
+            }
+            $this->assertEqualsWithDelta(
+                200.0,
+                $bottom,
+                0.0001,
+                "{$count} colors: bottom edge at {$bottom}"
+            );
+        }
     }
 
     public function testRenderAddsPercussionLines(): void

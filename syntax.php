@@ -146,6 +146,9 @@ class syntax_plugin_couleur extends SyntaxPlugin
     /**
      * Render equally sized bars for two or three colors.
      *
+     * The last bar absorbs the accumulated rounding so the band always
+     * covers the whole height without overflow.
+     *
      * @param string[] $colors
      * @return string[]
      */
@@ -157,7 +160,8 @@ class syntax_plugin_couleur extends SyntaxPlugin
         $svg = [];
         foreach ($colors as $index => $color) {
             $y = round($index * $barHeight, 2);
-            $svg[] = $this->renderRect($y, $barHeight, $color);
+            $height = $index === $count - 1 ? round(self::HEIGHT - $y, 2) : $barHeight;
+            $svg[] = $this->renderRect($y, $height, $color);
         }
 
         return $svg;
@@ -180,6 +184,11 @@ class syntax_plugin_couleur extends SyntaxPlugin
         foreach ($colors as $index => $color) {
             $isOutermost = $index === 0 || $index === $count - 1;
             $actualHeight = $isOutermost ? round($barHeight / 2, 2) : $barHeight;
+            if ($index === $count - 1) {
+                // Absorb the accumulated rounding so the band always covers
+                // the whole height without overflow.
+                $actualHeight = round(self::HEIGHT - $y, 2);
+            }
             $svg[] = $this->renderRect($y, $actualHeight, $color);
             $y = round($y + $actualHeight, 2);
         }

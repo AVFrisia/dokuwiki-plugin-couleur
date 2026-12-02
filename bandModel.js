@@ -79,7 +79,9 @@
     }
 
     /**
-     * Compute bar rectangles.
+     * Compute bar rectangles. The last bar absorbs the accumulated rounding
+     * so the band always covers the whole height without overflow, mirroring
+     * renderEvenBars()/renderCenteredBars() in syntax.php.
      *
      * @param {string[]} colors
      * @returns {Array<{y: number, height: number, color: string}>}
@@ -92,8 +94,10 @@
             const barHeight = round2(HEIGHT / (count - 1));
             let y = 0;
             colors.forEach((color, index) => {
-                const isOutermost = index === 0 || index === count - 1;
-                const height = isOutermost ? round2(barHeight / 2) : barHeight;
+                const isLast = index === count - 1;
+                const isOutermost = index === 0 || isLast;
+                let height = isOutermost ? round2(barHeight / 2) : barHeight;
+                if (isLast) height = round2(HEIGHT - y);
                 bars.push({ y, height, color });
                 y = round2(y + height);
             });
@@ -102,7 +106,10 @@
 
         const barHeight = round2(HEIGHT / count);
         colors.forEach((color, index) => {
-            bars.push({ y: round2(index * barHeight), height: barHeight, color });
+            const y = round2(index * barHeight);
+            const isLast = index === count - 1;
+            const height = isLast ? round2(HEIGHT - y) : barHeight;
+            bars.push({ y, height, color });
         });
         return bars;
     }
