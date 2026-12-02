@@ -32,6 +32,6 @@
     cursor: text;
 }
 
-.plugin_couleur__invalid {
+.plugin_couleur__error {
     color: #b00;
 }

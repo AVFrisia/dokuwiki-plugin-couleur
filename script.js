@@ -68,7 +68,7 @@
             var band = model.parseBand(text);
             if (!band) {
                 var error = document.createElement('em');
-                error.className = 'plugin_couleur__invalid';
+                error.className = 'plugin_couleur__error';
                 error.textContent = 'Ungültiger <band>-Befehl';
                 preview.appendChild(error);
                 return;

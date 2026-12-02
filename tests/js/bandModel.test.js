@@ -11,7 +11,25 @@ import test from 'node:test';
 // can be inlined into DokuWiki's js.php. Import it for its side effect.
 await import('../../bandModel.js');
 
-const { computeBars, formatNumber, parseBand, PLUGIN_NAME } = globalThis;
+const { computeBars, formatNumber, parseBand, renderBandSvg, buildRawMarkup, PLUGIN_NAME } = globalThis;
+
+/** Minimal document good enough for renderBandSvg(). */
+function fakeDoc() {
+    const makeElement = (tag) => ({
+        tag,
+        attrs: {},
+        children: [],
+        textContent: '',
+        setAttribute(key, value) {
+            this.attrs[key] = String(value);
+        },
+        appendChild(child) {
+            this.children.push(child);
+            return child;
+        },
+    });
+    return { createElementNS: (_ns, tag) => makeElement(tag) };
+}
 
 test('plugin name matches prosemirror data-pluginname', () => {
     assert.equal(PLUGIN_NAME, 'couleur');
@@ -117,4 +135,21 @@ test('formatNumber avoids trailing zeros and negative zero', () => {
     assert.equal(formatNumber(66.67), '66.67');
     assert.equal(formatNumber(-0), '0');
     assert.equal(formatNumber(0), '0');
+});
+
+test('buildRawMarkup canonicalizes like syntax.php', () => {
+    assert.equal(buildRawMarkup({ perkussion: null, colors: ['red', 'blue'] }), '<band red blue>');
+    assert.equal(buildRawMarkup({ perkussion: 'silver', colors: ['red', 'blue'] }), '<band:silver red blue>');
+});
+
+test('renderBandSvg exposes the band to screen readers', () => {
+    const svg = renderBandSvg(
+        { perkussion: 'silver', colors: ['white', 'black'] },
+        'http://www.w3.org/2000/svg',
+        fakeDoc(),
+    );
+    assert.equal(svg.attrs.role, 'img');
+    const title = svg.children[0];
+    assert.equal(title.tag, 'title');
+    assert.equal(title.textContent, '<band:silver white black>');
 });

@@ -223,6 +223,17 @@ class syntax_plugin_couleur extends SyntaxPlugin
     }
 
     /**
+     * Build the canonical raw markup for a parsed band.
+     *
+     * @param string|null $perkussion
+     * @param string[] $colors
+     */
+    private function buildRaw(?string $perkussion, array $colors): string
+    {
+        return '<band' . ($perkussion !== null ? ':' . $perkussion : '') . ' ' . implode(' ', $colors) . '>';
+    }
+
+    /**
      * Render the dashed percussion lines at top and bottom.
      */
     private function renderPerkussionLines(string $perkussion): string
@@ -242,19 +253,24 @@ class syntax_plugin_couleur extends SyntaxPlugin
     /**
      * Render the complete SVG band.
      *
+     * @param string|null $perkussion
      * @param string[] $colors
      */
     private function renderBand(?string $perkussion, array $colors): string
     {
         $svg = [];
         $svg[] = sprintf(
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 %d %d'"
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 %d %d' role='img'"
             . " style='height: auto; width: auto; max-width: 128px;"
             . " box-shadow: rgba(0, 0, 0, 0.25) 0px 0px 8px;"
             . " margin: 1em auto; display: block;'>",
             self::WIDTH,
             self::HEIGHT
         );
+
+        // Screen readers announce the <title> of a role="img"; the canonical
+        // markup is language-neutral and describes the whole band.
+        $svg[] = '<title>' . $this->escapeAttribute($this->buildRaw($perkussion, $colors)) . '</title>';
 
         // Center the innermost colors when there are more than three.
         $bars = count($colors) > 3
@@ -279,7 +295,7 @@ class syntax_plugin_couleur extends SyntaxPlugin
      */
     private function renderError(string $message): string
     {
-        return "<div class='plugin_couleur_error' style='color: #b00; font-style: italic;'>{$message}</div>";
+        return "<div class='plugin_couleur__error' style='color: #b00; font-style: italic;'>{$message}</div>";
     }
 
     /**

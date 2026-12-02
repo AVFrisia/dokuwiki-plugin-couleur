@@ -115,6 +115,20 @@
     }
 
     /**
+     * Build the canonical raw markup for a band, mirroring buildRaw() in
+     * syntax.php.
+     *
+     * @param {{perkussion: string|null, colors: string[]}} band
+     * @returns {string}
+     */
+    function buildRawMarkup(band) {
+        const colors = band.colors.join(' ');
+        return band.perkussion !== null ?
+            `<band:${band.perkussion} ${colors}>` :
+            `<band ${colors}>`;
+    }
+
+    /**
      * Render the band as an SVG element.
      *
      * All values are set via `setAttribute()`, never via HTML strings, so no
@@ -129,9 +143,15 @@
         const svg = doc.createElementNS(svgNamespace, 'svg');
         svg.setAttribute('xmlns', svgNamespace);
         svg.setAttribute('viewBox', `0 0 ${WIDTH} ${HEIGHT}`);
+        svg.setAttribute('role', 'img');
         svg.setAttribute('style', 'height: auto; width: auto; max-width: 128px;'
             + ' box-shadow: rgba(0, 0, 0, 0.25) 0px 0px 8px;'
             + ' margin: 1em auto; display: block;');
+
+        // Mirrors the accessibility <title> of the server-rendered SVG.
+        const title = doc.createElementNS(svgNamespace, 'title');
+        title.textContent = buildRawMarkup(band);
+        svg.appendChild(title);
 
         computeBars(band.colors).forEach((bar) => {
             const rect = doc.createElementNS(svgNamespace, 'rect');
@@ -171,5 +191,6 @@
     exports.parseBand = parseBand;
     exports.formatNumber = formatNumber;
     exports.computeBars = computeBars;
+    exports.buildRawMarkup = buildRawMarkup;
     exports.renderBandSvg = renderBandSvg;
 }(typeof globalThis !== 'undefined' ? globalThis : this));

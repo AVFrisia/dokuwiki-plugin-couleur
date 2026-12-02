@@ -232,6 +232,22 @@ final class CouleurSyntaxTest extends TestCase
         $this->assertStringContainsString("stroke='silver'", $svg);
     }
 
+    public function testRenderAddsAccessibilityMetadata(): void
+    {
+        $svg = $this->render('<band:silver white black>');
+        $this->assertStringContainsString("role='img'", $svg);
+        $this->assertStringContainsString(
+            '<title>&lt;band:silver white black&gt;</title>',
+            $svg
+        );
+
+        $svg = $this->render('<band red blue>');
+        $this->assertStringContainsString(
+            '<title>&lt;band red blue&gt;</title>',
+            $svg
+        );
+    }
+
     public function testRenderEscapesAttributesAgainstInjection(): void
     {
         $svg = $this->render("<band:silver'/><script>alert(1)</script> red blue>");
@@ -249,7 +265,7 @@ final class CouleurSyntaxTest extends TestCase
     public function testRenderErrorForInvalidTag(): void
     {
         $svg = $this->render('<band>');
-        $this->assertStringContainsString('plugin_couleur_error', $svg);
+        $this->assertStringContainsString('plugin_couleur__error', $svg);
         $this->assertStringNotContainsString('<svg', $svg);
     }
 
