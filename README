@@ -29,6 +29,10 @@ Ohne Perkussion:
 Ungültige Angaben (z. B. keine oder nur eine Farbe) werden nicht als Bild
 dargestellt, sondern führen zu einem kurzen Hinweis im Artikel.
 
+Farbnamen müssen CSS-Farbnamen sein. Deutsche Farbnamen (etwa »rot« oder
+»blau«) kennt der Browser nicht — solche Bänder werden einfach schwarz
+dargestellt.
+
 WYSIWYG-VORSCHAU
 ----------------
 
@@ -66,7 +70,7 @@ Die JavaScript-Tests prüfen zusätzlich die Geometrie-Parität zwischen
 dafür wird ein PHP-CLI benötigt — ohne PHP wird dieser Teil übersprungen.
 
 Die CI läuft über GitHub Actions (`.github/workflows/ci.yml`): Lint, Tests
-und statische Analyse auf PHP 8.2–8.4, dazu die JavaScript-Tests.
+und statische Analyse auf PHP 8.2–8.5, dazu die JavaScript-Tests.
 
 ----
 Copyright (C) Johannes Arnold <johannes@arnold.onl>

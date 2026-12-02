@@ -5,7 +5,14 @@
  *
  * These stand in for the DokuWiki core classes the plugin depends on so the
  * plugin can be unit tested and statically analysed without a full DokuWiki
- * installation. Real DokuWiki classes take precedence when present.
+ * installation.
+ *
+ * The test suite is standalone by design: it feeds the stub properties
+ * ($Lang, $localised, $langStrings) directly, which differ from the real
+ * PluginTrait (protected $lang / $localised, no public $Lang). The
+ * class_exists() guards only keep PHPStan from seeing duplicate definitions
+ * when both this file and DokuWiki are loaded; they do not make the tests
+ * runnable inside a real DokuWiki.
  */
 
 namespace dokuwiki\Extension {

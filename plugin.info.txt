@@ -1,7 +1,7 @@
 base   couleur
 author Johannes Arnold
 email  johannes@arnold.onl
-date   2026-12-01
+date   2026-12-02
 name   Couleur-Generator
 desc   Erzeugt Fahnen und Bänder von Studentenverbindungen
 url    https://www.dokuwiki.org/plugin:fahne

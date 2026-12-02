@@ -21,11 +21,16 @@ from `lang/`.
 
 ## Verification
 
-- `composer check` runs lint (`php -l syntax.php`), PHPUnit and PHPStan
+- `composer check` runs lint (`php -l` on syntax.php and
+  tests/parity-dump.php), PHPUnit and PHPStan
   (level max). Needs PHP >= 8.2.
 - Tests use minimal DokuWiki stubs in `tests/stubs.php`; no DokuWiki
-  install is required. CI runs lint, tests and PHPStan on PHP 8.2–8.4, see
+  install is required. CI runs lint, tests and PHPStan on PHP 8.2–8.5, see
   `.github/workflows/ci.yml`.
+- `tests/js/parity.test.js` cross-checks the bar geometry of
+  `bandModel.js` against `tests/parity-dump.php` (live PHP output) for
+  every color count; it skips when no PHP CLI is on the PATH. Change
+  geometry always in both implementations at once.
 - Output is a visual SVG; for visual checks render the tag in a real
   DokuWiki instance (e.g. the `dokuwiki/dokuwiki` Docker image with the repo
   mounted into `conf/plugins/`).
