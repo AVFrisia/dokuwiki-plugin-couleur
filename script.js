@@ -2,9 +2,9 @@
  * DokuWiki Plugin couleur: live preview inside the ProseMirror WYSIWYG editor.
  *
  * Integrates with the optional prosemirror plugin
- * (https://www.dokuwiki.org/plugin:prosemirror). When that editor is active, a
- * `<band:...>` tag is displayed as the rendered SVG band instead of the generic
- * `dwplugin_block` / `dwplugin_inline` placeholder.
+ * (https://github.com/cosmocode/dokuwiki-plugin-prosemirror). When that editor
+ * is active, a `<band:...>` tag is displayed as the rendered SVG band instead
+ * of the generic `dwplugin_block` / `dwplugin_inline` placeholder.
  *
  * Only the *view* is changed: the ProseMirror document model keeps the raw
  * markup, so saving remains byte-identical and cannot be corrupted by this
@@ -27,6 +27,16 @@
 
     var PLUGIN_NAME = model.PLUGIN_NAME;
     var SVG_NS = 'http://www.w3.org/2000/svg';
+
+    /**
+     * Whether a ProseMirror node belongs to this plugin.
+     *
+     * @param {object} node ProseMirror node
+     * @returns {boolean}
+     */
+    function isCouleurNode(node) {
+        return ((node.attrs || {})['data-pluginname'] === PLUGIN_NAME);
+    }
 
     /**
      * A `<band:...>` block or inline placeholder.
@@ -95,28 +105,33 @@
     }
 
     /**
-     * Default view for all other syntax plugins, mirroring prosemirror's own
-     * rendering so that we do not change their appearance.
+     * Default view for foreign inline plugin markup.
+     *
+     * `dwplugin_inline` has no schema-level `toDOM` in the prosemirror
+     * plugin, so a factory registered for that node type must never return
+     * `null` for other plugins: prosemirror's own fallback renderer would
+     * throw. This replicates prosemirror's built-in PluginInlineView instead
+     * (a `<code>` element with a `<span>` contentDOM and all node attrs
+     * copied onto it).
      *
      * @param {object} node ProseMirror node
-     * @param {boolean} inline
      * @param {Object} view ProseMirror EditorView
      * @param {Function} getPos ProseMirror position getter
      */
-    function createDefaultView(node, inline, view, getPos) {
+    function createInlineView(node, view, getPos) {
         var attrs = node.attrs || {};
-        // prosemirror uses <pre class="dwplugin"> for blocks and a <code>
-        // element for inline plugin markup.
-        var dom = document.createElement(inline ? 'code' : 'pre');
-        dom.className = inline ? '' : 'dwplugin';
-        Object.keys(attrs).forEach(function (key) {
-            if (!inline || key === 'class' || key === 'data-pluginname') {
-                dom.setAttribute(key, attrs[key]);
-            }
-        });
 
+        var dom = document.createElement('code');
         var contentDOM = document.createElement('span');
         dom.appendChild(contentDOM);
+
+        function applyAttrs(target, attrsToApply) {
+            Object.keys(attrsToApply).forEach(function (key) {
+                target.setAttribute(key, attrsToApply[key]);
+            });
+        }
+
+        applyAttrs(dom, attrs);
 
         return {
             dom: dom,
@@ -130,36 +145,75 @@
             update: function (other, decorations, innerDecorations) {
                 var otherAttrs = other.attrs || {};
                 if (other.type !== node.type) return false;
-                return otherAttrs['data-pluginname'] === attrs['data-pluginname'];
+                if (otherAttrs['data-pluginname'] !== attrs['data-pluginname']) return false;
+                applyAttrs(dom, otherAttrs);
+                return true;
             },
         };
     }
 
     /**
-     * Register our NodeViews with the prosemirror plugin.
+     * Return the factory another plugin registered, ignoring an earlier
+     * couleur wrapper of our own.
+     *
+     * `pluginNodeViews` is a last-writer-wins object and couleur's
+     * registration can run more than once per page load (immediately when
+     * `window.Prosemirror` already exists, plus on every
+     * PROSEMIRROR_API_INITIALIZED event), so wrappers carry the delegate
+     * they captured in the `couleurPrevious` property.
+     *
+     * @param {Function} factory whatever is registered under a dwplugin_* key
+     * @returns {Function|null} the foreign factory, or null if there is none
+     */
+    function foreignFactory(factory) {
+        if (factory && typeof factory === 'function' && factory.couleurPrevious !== undefined) {
+            factory = factory.couleurPrevious;
+        }
+        return typeof factory === 'function' ? factory : null;
+    }
+
+    /**
+     * Register our NodeViews with the prosemirror plugin, wrapping any
+     * factory another syntax plugin may have registered before us
+     * (`dwplugin_block` has a `toDOM`, so returning `null` there falls back
+     * to prosemirror's default rendering; `dwplugin_inline` has none).
      */
     function register() {
         var api = window.Prosemirror;
         if (!api || !api.pluginNodeViews) return;
 
-        api.pluginNodeViews.dwplugin_block = function (node, view, getPos) {
-            if ((node.attrs || {})['data-pluginname'] === PLUGIN_NAME) {
+        var previousBlock = foreignFactory(api.pluginNodeViews.dwplugin_block);
+        var previousInline = foreignFactory(api.pluginNodeViews.dwplugin_inline);
+
+        var blockFactory = function (node, view, getPos) {
+            if (isCouleurNode(node)) {
                 return createCouleurView(node, false, view, getPos);
             }
-            return createDefaultView(node, false, view, getPos);
-        };
-
-        api.pluginNodeViews.dwplugin_inline = function (node, view, getPos) {
-            if ((node.attrs || {})['data-pluginname'] === PLUGIN_NAME) {
-                return createCouleurView(node, true, view, getPos);
-            }
-            // Leave other plugins to prosemirror's built-in PluginInlineView.
+            if (previousBlock) return previousBlock.apply(this, arguments);
             return null;
         };
+        blockFactory.couleurPrevious = previousBlock;
+        api.pluginNodeViews.dwplugin_block = blockFactory;
+
+        var inlineFactory = function (node, view, getPos) {
+            if (isCouleurNode(node)) {
+                return createCouleurView(node, true, view, getPos);
+            }
+            // Never return null here: without a toDOM, prosemirror would
+            // throw for foreign inline plugins. Fall back to a replication
+            // of the built-in PluginInlineView.
+            if (previousInline) {
+                return previousInline.apply(this, arguments) || createInlineView(node, view, getPos);
+            }
+            return createInlineView(node, view, getPos);
+        };
+        inlineFactory.couleurPrevious = previousInline;
+        api.pluginNodeViews.dwplugin_inline = inlineFactory;
     }
 
-    // The prosemirror plugin recreates window.Prosemirror for every editor it
-    // starts and announces that with PROSEMIRROR_API_INITIALIZED.
+    // The prosemirror plugin creates window.Prosemirror once per page load
+    // and announces that with PROSEMIRROR_API_INITIALIZED (a jQuery event
+    // only observable via jQuery).
     if (window.Prosemirror) register();
     if (window.jQuery) {
         window.jQuery(document).on('PROSEMIRROR_API_INITIALIZED', register);

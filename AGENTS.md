@@ -45,12 +45,26 @@ from `lang/`.
   yet) and do not `import()` files by path — the plugin directory may be named
   anything (e.g. a git clone). Use `/* DOKUWIKI:include */` instead.
 - `window.Prosemirror` only exists after the prosemirror plugin initialises; it
-  signals that with the `PROSEMIRROR_API_INITIALIZED` event.
+  signals that with the `PROSEMIRROR_API_INITIALIZED` event (a jQuery event,
+  fired once per page load — the registry is not recreated per editor start).
+- The prosemirror plugin lives at `cosmocode/dokuwiki-plugin-prosemirror`.
+  Its `pluginNodeViews` is a last-writer-wins object shared by *all* syntax
+  plugins: `register()` wraps whatever factory is already registered and
+  delegates foreign plugins to it instead of clobbering it. Repeated
+  registrations must not chain couleur onto its own wrapper (that is what
+  the `couleurPrevious` tag in the wrappers is for).
+- `dwplugin_block` has a schema-level `toDOM`, so returning `null` from its
+  factory falls back to the prosemirror default (`<pre class="dwplugin">`).
+  `dwplugin_inline` has **no** `toDOM` — returning `null` there throws inside
+  prosemirror's fallback renderer. Foreign inline markup is replicated with
+  `createInlineView()` (a `<code><span>…</span></code>` like prosemirror's
+  own `PluginInlineView`).
 - Der contentDOM des couleur-NodeViews ist der sichtbare, editierbare
   `<code class="plugin_couleur__syntax">` mit dem Rohtext; die SVG-Vorschau
   aktualisiert sich live. Nicht auf eine versteckte source-DOM-Struktur „reparieren“.
 - `tests/js/script.test.js` guards these constraints (include expansion, no
-  DOM access on load, NodeView registration, other plugins untouched).
+  DOM access on load, NodeView registration, delegation to other plugins' views,
+  the no-null inline contract, idempotent re-registration).
 
 ## DokuWiki conventions that look wrong but are not
 

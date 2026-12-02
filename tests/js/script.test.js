@@ -6,6 +6,12 @@
  * script must not reference its own path and must work without the DOM being
  * parsed yet. This is what broke the first version of the editor preview.
  *
+ * It also guards the NodeView contract with the prosemirror plugin:
+ * `pluginNodeViews` is last-writer-wins, couleur must delegate foreign
+ * plugins to any previously registered factory, and it must never return
+ * `null` for a foreign `dwplugin_inline` node (that node type has no
+ * schema-level toDOM, so prosemirror's own fallback would throw).
+ *
  * Run with: npm test
  */
 
@@ -84,8 +90,12 @@ function runBundle() {
         sandbox.window, sandbox.document, sandbox.jQuery, sandbox.console, sandbox.globalThis,
     );
 
+    // The prosemirror plugin creates window.Prosemirror once per page load;
+    // re-running init() simulates the event firing again on the same
+    // registry (load-time registration plus event, fastwiki re-enter, ...).
+    let api = null;
     const init = () => {
-        const api = { pluginNodeViews: {} };
+        api ??= { pluginNodeViews: {} };
         window.Prosemirror = api;
         (handlers.PROSEMIRROR_API_INITIALIZED || []).forEach((handler) => handler());
         return api;
@@ -131,17 +141,82 @@ test('renders a couleur block as SVG and keeps the raw markup as content', () =>
     assert.equal(view.contentDOM, view.dom.children[1]);
 });
 
-test('leaves other plugins untouched', () => {
+test('returns null for foreign block plugins so the default view renders', () => {
+    // dwplugin_block has a schema-level toDOM, so null falls back to
+    // prosemirror's default <pre class="dwplugin" ...>.
     const { init } = runBundle();
     const api = init();
     const other = { type: 'dwplugin_block', attrs: { 'data-pluginname': 'plugin_other' }, textContent: 'x' };
+    assert.equal(api.pluginNodeViews.dwplugin_block(other), null);
+});
 
-    const block = api.pluginNodeViews.dwplugin_block(other);
-    assert.equal(block.dom.tag, 'pre');
-    assert.equal(block.dom.className, 'dwplugin');
+test('render foreign inline plugins like the built-in PluginInlineView', () => {
+    // dwplugin_inline has NO toDOM: returning null would throw inside
+    // prosemirror's fallback, so foreign inline markup must be rendered.
+    const { init } = runBundle();
+    const api = init();
+    const other = {
+        type: 'dwplugin_inline',
+        attrs: { class: 'dwplugin', 'data-pluginname': 'plugin_other' },
+        textContent: 'x',
+    };
 
-    // null tells prosemirror to use its own inline NodeView.
-    assert.equal(api.pluginNodeViews.dwplugin_inline(other), null);
+    const view = api.pluginNodeViews.dwplugin_inline(other);
+    assert.equal(view.dom.tag, 'code');
+    assert.equal(view.dom.attrs.class, 'dwplugin');
+    assert.equal(view.dom.attrs['data-pluginname'], 'plugin_other');
+    assert.equal(view.contentDOM.tag, 'span');
+    assert.equal(view.contentDOM, view.dom.children[0]);
+});
+
+test('delegates to NodeViews another plugin registered first', () => {
+    const { init } = runBundle();
+    const api = init();
+    const foreignView = { dom: { tag: 'custom' } };
+    api.pluginNodeViews.dwplugin_block = function () { return foreignView; };
+
+    init(); // couleur re-registers and must wrap, not clobber
+
+    const foreign = { type: 'dwplugin_block', attrs: { 'data-pluginname': 'other' }, textContent: 'x' };
+    assert.equal(api.pluginNodeViews.dwplugin_block(foreign), foreignView);
+
+    // couleur nodes are still ours.
+    const couleur = { type: 'dwplugin_block', attrs: { 'data-pluginname': 'couleur' }, textContent: '<band red blue>' };
+    const view = api.pluginNodeViews.dwplugin_block(couleur);
+    assert.notEqual(view, foreignView);
+    assert.equal(view.dom.children[0].children[0].tag, 'svg');
+});
+
+test('falls back to the replicated inline view when a foreign factory declines', () => {
+    const { init } = runBundle();
+    const api = init();
+    api.pluginNodeViews.dwplugin_inline = function () { return null; };
+
+    init(); // couleur re-registers and wraps the declining factory
+
+    const foreign = {
+        type: 'dwplugin_inline',
+        attrs: { class: 'dwplugin', 'data-pluginname': 'plugin_other' },
+        textContent: 'x',
+    };
+    const view = api.pluginNodeViews.dwplugin_inline(foreign);
+    assert.equal(view.dom.tag, 'code');
+    assert.equal(view.contentDOM.tag, 'span');
+});
+
+test('re-registering never chains onto its own wrapper', () => {
+    const { init } = runBundle();
+    init();
+    init();
+    const api = init(); // a third event must not wrap our own wrapper
+
+    // If register() ever chained onto itself, this call would recurse until
+    // the stack overflows instead of returning the default fallback.
+    const other = { type: 'dwplugin_block', attrs: { 'data-pluginname': 'plugin_other' }, textContent: 'x' };
+    assert.equal(api.pluginNodeViews.dwplugin_block(other), null);
+
+    const inline = { type: 'dwplugin_inline', attrs: { class: 'dwplugin', 'data-pluginname': 'plugin_other' }, textContent: 'x' };
+    assert.equal(api.pluginNodeViews.dwplugin_inline(inline).dom.tag, 'code');
 });
 
 test('shows a hint for invalid bands instead of throwing', () => {
