@@ -155,10 +155,25 @@ final class CouleurSyntaxTest extends TestCase
         $this->assertArrayHasKey('error', $data);
     }
 
+    public function testHandleAcceptsExactlyTwentyColors(): void
+    {
+        $colors = implode(' ', array_fill(0, 20, 'red'));
+        $data = $this->handle("<band {$colors}>");
+        $this->assertArrayNotHasKey('error', $data);
+        $this->assertCount(20, $data['colors']);
+    }
+
     public function testHandleRejectsOverlongToken(): void
     {
         $long = str_repeat('a', 33);
         $data = $this->handle("<band {$long} red>");
+        $this->assertArrayHasKey('error', $data);
+    }
+
+    public function testHandleRejectsOverlongPercussion(): void
+    {
+        $long = str_repeat('a', 33);
+        $data = $this->handle("<band:{$long} red blue>");
         $this->assertArrayHasKey('error', $data);
     }
 
@@ -273,6 +288,30 @@ final class CouleurSyntaxTest extends TestCase
     {
         $svg = $this->render('<band>');
         $this->assertStringContainsString('Ungültiger', $svg);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function errorMessages(): array
+    {
+        return [
+            'no colors' => ['<band>', 'keine Farbe'],
+            'too few colors' => ['<band red>', 'Mindestens zwei Farben'],
+            'too many colors' => [
+                '<band ' . implode(' ', array_fill(0, 21, 'red')) . '>',
+                'höchstens 20 Farben',
+            ],
+            'color too long' => ['<band ' . str_repeat('a', 33) . ' red>', 'zu lang'],
+        ];
+    }
+
+    #[DataProvider('errorMessages')]
+    public function testRenderShowsDistinctErrorMessages(string $tag, string $expectedFragment): void
+    {
+        $svg = $this->render($tag);
+        $this->assertStringContainsString('plugin_couleur__error', $svg);
+        $this->assertStringContainsString($expectedFragment, $svg);
     }
 
     public function testEmptyPercussionDoesNotProduceDivisionByZero(): void

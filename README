@@ -61,6 +61,10 @@ JavaScript-Tests Node.js (LTS).
 Die Tests verwenden minimale DokuWiki-Stubs (`tests/stubs.php`) und benötigen
 keine vollständige DokuWiki-Installation.
 
+Die JavaScript-Tests prüfen zusätzlich die Geometrie-Parität zwischen
+`bandModel.js` und `syntax.php` für jede Farbanzahl (`tests/js/parity.test.js`);
+dafür wird ein PHP-CLI benötigt — ohne PHP wird dieser Teil übersprungen.
+
 Die CI läuft über GitHub Actions (`.github/workflows/ci.yml`): Lint, Tests
 und statische Analyse auf PHP 8.2–8.4, dazu die JavaScript-Tests.
 

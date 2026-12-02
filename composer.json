@@ -28,7 +28,7 @@
         "sort-packages": true
     },
     "scripts": {
-        "lint": "php -l syntax.php",
+        "lint": ["php -l syntax.php", "php -l tests/parity-dump.php"],
         "test": "phpunit",
         "stan": "phpstan analyse",
         "test:js": "npm test",
