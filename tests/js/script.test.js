@@ -76,7 +76,7 @@ function fakeDocument() {
 }
 
 /** Build a sandbox the way a browser would see the concatenated script. */
-function runBundle() {
+function runBundle(LANG = undefined) {
     const handlers = {};
     const jQuery = () => ({ on: (event, handler) => { (handlers[event] ??= []).push(handler); } });
     const document = fakeDocument();
@@ -86,8 +86,8 @@ function runBundle() {
     sandbox.globalThis = window;
 
     // eslint-disable-next-line no-new-func
-    new Function('window', 'document', 'jQuery', 'console', 'globalThis', expandIncludes(scriptPath))(
-        sandbox.window, sandbox.document, sandbox.jQuery, sandbox.console, sandbox.globalThis,
+    new Function('window', 'document', 'jQuery', 'console', 'globalThis', 'LANG', expandIncludes(scriptPath))(
+        sandbox.window, sandbox.document, sandbox.jQuery, sandbox.console, sandbox.globalThis, LANG,
     );
 
     // The prosemirror plugin creates window.Prosemirror once per page load;
@@ -226,6 +226,18 @@ test('shows a hint for invalid bands instead of throwing', () => {
 
     const view = api.pluginNodeViews.dwplugin_block(node);
     assert.equal(view.dom.children[0].children[0].tag, 'em');
+    // Without LANG.plugins.couleur the German fallback is shown.
+    assert.equal(view.dom.children[0].children[0].textContent, 'Ungültiger <band>-Befehl');
+});
+
+test('uses the localised hint from LANG.plugins.couleur', () => {
+    const LANG = { plugins: { couleur: { invalid_band: 'Invalid <band> tag' } } };
+    const { init } = runBundle(LANG);
+    const api = init();
+    const node = { type: 'dwplugin_block', attrs: { 'data-pluginname': 'couleur' }, textContent: '<band>' };
+
+    const view = api.pluginNodeViews.dwplugin_block(node);
+    assert.equal(view.dom.children[0].children[0].textContent, 'Invalid <band> tag');
 });
 
 test('ignoreMutation ignores mutations outside contentDOM', () => {

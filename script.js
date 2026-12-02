@@ -39,6 +39,24 @@
     }
 
     /**
+     * Localised hint for invalid bands.
+     *
+     * DokuWiki exports each plugin's `$lang['js']` entries as
+     * LANG.plugins.<pluginname> in lib/exe/js.php. PHP-lang strings contain
+     * HTML entities and must stay untouched for the server, but js strings
+     * are authored literally and shown via textContent.
+     *
+     * Beware: js.php's cache does not watch plugin lang files — bump this
+     * file (or purge the JS cache) after changing a $lang['js'] string.
+     *
+     * @returns {string}
+     */
+    function invalidBandMessage() {
+        var strings = typeof LANG !== 'undefined' && LANG.plugins ? LANG.plugins.couleur : null;
+        return (strings && strings.invalid_band) || 'Ungültiger <band>-Befehl';
+    }
+
+    /**
      * A `<band:...>` block or inline placeholder.
      *
      * @param {object} node ProseMirror node
@@ -69,7 +87,7 @@
             if (!band) {
                 var error = document.createElement('em');
                 error.className = 'plugin_couleur__error';
-                error.textContent = 'Ungültiger <band>-Befehl';
+                error.textContent = invalidBandMessage();
                 preview.appendChild(error);
                 return;
             }

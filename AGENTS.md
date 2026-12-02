@@ -62,6 +62,12 @@ from `lang/`.
 - Der contentDOM des couleur-NodeViews ist der sichtbare, editierbare
   `<code class="plugin_couleur__syntax">` mit dem Rohtext; die SVG-Vorschau
   aktualisiert sich live. Nicht auf eine versteckte source-DOM-Struktur „reparieren“.
+- Editor-visible strings live in `$lang['js']` in `lang/*/lang.php`; DokuWiki
+  exports them as `LANG.plugins.couleur` in `lib/exe/js.php`. Beware: js.php
+  does not include plugin lang files in its cache key, so bump `script.js`
+  (or purge the JS cache) after changing a `$lang['js']` string. The PHP
+  `error_*` strings may contain HTML entities; the `js` strings are literal
+  text shown through `textContent`.
 - `tests/js/script.test.js` guards these constraints (include expansion, no
   DOM access on load, NodeView registration, delegation to other plugins' views,
   the no-null inline contract, idempotent re-registration).
